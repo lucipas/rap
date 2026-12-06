@@ -86,6 +86,24 @@ def pack(msg_type, body, *, version=VERSION, flags=0, signature=b""):
     return header + body + signature
 
 
+def pack_signed(msg_type, body, signer, *, flags=0):
+    """Encode a signed frame. `signer` is called with header + body and
+    must return a 64-byte Ed25519 signature over exactly those bytes —
+    the signature covers the header as transmitted (with FLAG_SIGNED
+    set), not the unsigned header."""
+    if msg_type == 0x00:
+        raise FrameError("message type 0x00 is reserved")
+    if not 0 <= msg_type <= 0xFF:
+        raise FrameError("message type out of range")
+    if len(body) > MAX_BODY_LEN:
+        raise FrameError(f"body too large: {len(body)} > {MAX_BODY_LEN}")
+    header_body = HEADER_STRUCT.pack(VERSION, msg_type, flags | FLAG_SIGNED, len(body)) + body
+    signature = signer(header_body)
+    if len(signature) != SIGNATURE_LEN:
+        raise FrameError("signature must be 64 bytes")
+    return header_body + signature
+
+
 def unpack(data):
     """Decode one frame from bytes. Raises FrameError on anything invalid."""
     if len(data) < HEADER_LEN:

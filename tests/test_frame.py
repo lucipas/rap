@@ -10,6 +10,7 @@ from rap.frame import (
     MSG_PING,
     FrameError,
     pack,
+    pack_signed,
     unpack,
 )
 
@@ -36,6 +37,19 @@ class TestPackUnpack(unittest.TestCase):
         self.assertTrue(frame.signed)
         self.assertEqual(frame.signature, sig)
         self.assertEqual(frame.body, b"payload")
+
+    def test_pack_signed_signs_transmitted_header(self):
+        seen = []
+        raw = pack_signed(MSG_DATA, b"payload", lambda data: seen.append(data) or bytes(64))
+        frame = unpack(raw)
+        self.assertTrue(frame.signed)
+        # The signer saw the header as transmitted (FLAG_SIGNED set) + body.
+        self.assertEqual(seen[0], raw[:5 + len(frame.body)])
+        self.assertEqual(seen[0][2] & FLAG_SIGNED, FLAG_SIGNED)
+
+    def test_pack_signed_rejects_short_signature(self):
+        with self.assertRaises(FrameError):
+            pack_signed(MSG_DATA, b"payload", lambda data: b"short")
 
     def test_truncated_header(self):
         with self.assertRaises(FrameError):

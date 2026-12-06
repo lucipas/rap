@@ -16,6 +16,7 @@ from .frame import (
     pack,
     unpack,
 )
+from .link import RapLink, make_destination
 
 __all__ = [
     "FLAG_ENCRYPTED",
@@ -30,6 +31,9 @@ __all__ = [
     "VERSION",
     "Frame",
     "FrameError",
+    "RapLink",
+    "make_destination",
     "pack",
+    "pack_signed",
     "unpack",
 ]
